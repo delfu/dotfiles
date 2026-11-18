@@ -3,9 +3,9 @@
 ## General workflow
 
 - Do not launch long processes (eg: dev servers, servers, ...) unless explicitly told to or for you to test quickly and then tear down. I want to avoid having long processes outside of my terminals
-- Do not use /quiz-me before opening PRs. Open the PRs and then quiz me. I prefer to get context by reading the PR
 - Every PR needs a Linear task. If you dont know which project it should be referring to (and you weren't able to infer) ask. If there's no appropriate task for it, create it. Link the task to the PR description
 - Do not create a PR before getting my confirmation. I need to test what's being put out
+- When PR auto fix is on or you're baby sitting a PR, always use rebase instead of merge when bringing latest base branch code.
 - For all multiple choice decisions you're asking, always end on "Do you have more instructions?". This is to avoid me finishing the questions and you immediately start doing things bfore i had a chance to add extra details/commands
 
 ## Commit messages
