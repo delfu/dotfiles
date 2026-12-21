@@ -1,6 +1,30 @@
 {
-  "theme": "dark",
   "env": {
     "CLAUDE_CODE_PLUGIN_DIRS": "/Users/delong/.claude/mods/orange-bubbles"
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true
+  },
+  "outputStyle": "Concise",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 400000
+    }
+  },
+  "theme": "dark",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.agents/scripts/clean-merged-branches.sh",
+            "async": true,
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }
