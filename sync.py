@@ -5,8 +5,8 @@ Run it on a machine that was already set up, then review the result with
 `git diff` / `git status` before committing. Nothing is committed for you.
 
 Some edits made on a work machine are company specific, so:
-- only df-* skills and skills already in the repo are synced; others are workplace specific
-- adding or removing a whole skill, rule, script, Claude mod or git command asks first
+- agent config (agents/) is skipped; ask an agent to sync it, since much of it is workplace specific
+- adding or removing a git command asks first
 - the per-machine git user.email is never copied back
 - lines in the resulting diff that look work specific are listed at the end
 """
@@ -24,25 +24,13 @@ from install import (
     HOTKEYS_FILE,
     LOCAL_BIN,
     REPO_DIR,
-    SYMLINKS,
     VORSSAINT_FILE,
     git_email,
     util_confirm,
 )
 
-# repo dir -> (home dir, name prefix). Their top-level entries (one skill, mod or command) are
-# added or removed only after asking, and only entries that start with the prefix or are already in the
-# repo are synced: other skills are workplace specific, and ~/.local/bin also holds aws, claude, python etc.
-COLLECTIONS = {
-    "agents/rules": (HOME_DIR / ".agents" / "rules", ""),
-    "agents/scripts": (HOME_DIR / ".agents" / "scripts", ""),
-    "agents/skills": (HOME_DIR / ".agents" / "skills", "df-"),
-    "agents/claude/mods": (HOME_DIR / ".agents" / "claude" / "mods", ""),
-    "git-commands": (LOCAL_BIN, "git-"),
-}
-
 # junk that shows up in $HOME copies and never belongs in the repo
-IGNORED = {".DS_Store", ".trash", "__pycache__", ".netrwhist", ".VimballRecord"}
+IGNORED = {".DS_Store", "__pycache__", ".netrwhist", ".VimballRecord"}
 
 # email providers whose domain says nothing about an employer
 PERSONAL_DOMAINS = {"gmail", "icloud", "me", "hotmail", "outlook", "yahoo", "proton", "protonmail"}
@@ -95,27 +83,24 @@ def dotfiles_sync_tree(src, dest):
             dotfiles_sync_file(s, d)
 
 
-def dotfiles_sync_collection(repo_rel, home_dir, prefix):
-    repo_dir = REPO_DIR / repo_rel
-    repo_names = {p.name for p in repo_dir.iterdir() if not dotfiles_ignored(p)} if repo_dir.exists() else set()
-    home_names = {
-        p.name
-        for p in home_dir.iterdir()
-        if not dotfiles_ignored(p) and (p.name.startswith(prefix) or p.name in repo_names)
-    }
+# only git-* files: ~/.local/bin also holds aws, claude, python etc.
+def git_sync_commands():
+    if not LOCAL_BIN.exists():
+        print(f"missing {LOCAL_BIN}, skipping")
+        return
+    repo_dir = REPO_DIR / "git-commands"
+    home_names = {p.name for p in LOCAL_BIN.iterdir() if not dotfiles_ignored(p) and p.name.startswith("git-")}
+    repo_names = {p.name for p in repo_dir.iterdir() if not dotfiles_ignored(p)}
     for name in sorted(home_names | repo_names):
-        src, dest = home_dir / name, repo_dir / name
+        src, dest = LOCAL_BIN / name, repo_dir / name
         if name not in repo_names:
-            if not util_confirm(f"new in {home_dir}: {name}. add it to {repo_rel}/?"):
+            if not util_confirm(f"new in {LOCAL_BIN}: {name}. add it to git-commands/?"):
                 continue
         elif name not in home_names:
-            if util_confirm(f"{name} is gone from {home_dir}. remove it from {repo_rel}/?"):
+            if util_confirm(f"{name} is gone from {LOCAL_BIN}. remove it from git-commands/?"):
                 dotfiles_remove(dest)
             continue
-        if src.is_dir():
-            dotfiles_sync_tree(src, dest)
-        else:
-            dotfiles_sync_file(src, dest)
+        dotfiles_sync_file(src, dest)
 
 
 # install.py asks for user.email per machine, so keep it out of the repo's gitconfig
@@ -127,10 +112,9 @@ def git_scrub_config():
 
 
 def dotfiles_sync():
-    collections = {REPO_DIR / rel for rel in COLLECTIONS}
     for repo_rel, home_rel in DOTFILES.items():
         src, dest = HOME_DIR / home_rel, REPO_DIR / repo_rel
-        if dest in collections:
+        if repo_rel.startswith("agents/"):
             continue
         if not src.exists():
             print(f"missing {src}, skipping")
@@ -138,11 +122,7 @@ def dotfiles_sync():
             dotfiles_sync_tree(src, dest)
         else:
             dotfiles_sync_file(src, dest)
-    for repo_rel, (home_dir, prefix) in COLLECTIONS.items():
-        if home_dir.exists():
-            dotfiles_sync_collection(repo_rel, home_dir, prefix)
-        else:
-            print(f"missing {home_dir}, skipping")
+    git_sync_commands()
     git_scrub_config()
 
 
@@ -153,15 +133,6 @@ def mac_sync_hotkeys():
         return
     exported = subprocess.run(["defaults", "export", HOTKEYS_DOMAIN, "-"], capture_output=True, check=True).stdout
     subprocess.run(["plutil", "-convert", "xml1", "-o", str(HOTKEYS_FILE), "-"], input=exported, check=True)
-
-
-# agents read their config through these symlinks; a tool that replaced one with a
-# real file has edits that never reached ~/.agents
-def agents_check_symlinks():
-    for link, target in SYMLINKS.items():
-        path = HOME_DIR / link
-        if path.exists() and not path.is_symlink():
-            print(f"warning: {path} is no longer a symlink to ~/{target}; its edits were not synced")
 
 
 def work_patterns(extra):
@@ -221,7 +192,6 @@ def main():
     if git_run("status", "--porcelain", "--untracked-files=no") and not args.force and not DRY_RUN:
         raise SystemExit("repo has uncommitted changes; commit or stash them first, or pass --force")
 
-    agents_check_symlinks()
     dotfiles_sync()
     mac_sync_hotkeys()
     if not DRY_RUN:

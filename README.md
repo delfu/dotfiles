@@ -56,11 +56,9 @@ To pull edits made in `$HOME` back into the repo on a machine that's already set
 python3 sync.py
 ```
 
-It copies every file `install.py` installs back to its place in the repo, deletions
-included, and leaves the changes uncommitted so you can review them with `git diff`.
-Only `df-*` skills and skills already in the repo are synced; other skills in
-`~/.agents/skills` are workplace specific. It asks before adding or removing a whole
-skill, rule, script, Claude mod or git command. It never copies
+Except for agent config, it copies every file `install.py` installs back to its place in
+the repo, deletions included, and leaves the changes uncommitted so you can review them with `git diff`.
+It asks before adding or removing a git command. It never copies
 `git user.email`. At the end it lists added lines that look work specific: lines
 that mention your git email's company domain, plus any `--flag REGEX` you pass.
 Use `--dry-run` to preview.
@@ -112,9 +110,9 @@ noninteractive runs skip the menu and keep every agent entry selected.
 Rules, scripts, skills and mods are installed one at a time, so ones that only exist on
 a machine (like workplace skills) are left in place.
 
-As with the other dotfiles, edits in `~/.agents` have to be synced back into `agents/`
-with `sync.py` to keep them. This repo is public, so keep company and project details
-out of anything that gets synced.
+`sync.py` skips agent config, because much of `~/.agents` is workplace specific. Ask an
+agent to bring generic edits from `~/.agents` back into `agents/`. This repo is public, so
+keep company and project details out.
 
 The Terminal.app color scheme (`colors.terminal`) has to be imported by hand in
 Terminal > Settings > Profiles.
