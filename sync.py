@@ -5,8 +5,8 @@ Run it on a machine that was already set up, then review the result with
 `git diff` / `git status` before committing. Nothing is committed for you.
 
 Some edits made on a work machine are company specific, so:
-- only df-* skills are synced; other skills are workplace specific
-- adding or removing a whole skill, Claude mod or git command asks first
+- only df-* skills and skills already in the repo are synced; others are workplace specific
+- adding or removing a whole skill, rule, script, Claude mod or git command asks first
 - the per-machine git user.email is never copied back
 - lines in the resulting diff that look work specific are listed at the end
 """
@@ -31,11 +31,13 @@ from install import (
 )
 
 # repo dir -> (home dir, name prefix). Their top-level entries (one skill, mod or command) are
-# added or removed only after asking, and only entries starting with the prefix are synced:
-# other skills are workplace specific, and ~/.local/bin also holds aws, claude, python etc.
+# added or removed only after asking, and only entries that start with the prefix or are already in the
+# repo are synced: other skills are workplace specific, and ~/.local/bin also holds aws, claude, python etc.
 COLLECTIONS = {
+    "agents/rules": (HOME_DIR / ".agents" / "rules", ""),
+    "agents/scripts": (HOME_DIR / ".agents" / "scripts", ""),
     "agents/skills": (HOME_DIR / ".agents" / "skills", "df-"),
-    "agents/claude/mods": (HOME_DIR / ".claude" / "mods", ""),
+    "agents/claude/mods": (HOME_DIR / ".agents" / "claude" / "mods", ""),
     "git-commands": (LOCAL_BIN, "git-"),
 }
 
@@ -95,8 +97,12 @@ def dotfiles_sync_tree(src, dest):
 
 def dotfiles_sync_collection(repo_rel, home_dir, prefix):
     repo_dir = REPO_DIR / repo_rel
-    home_names = {p.name for p in home_dir.iterdir() if not dotfiles_ignored(p) and p.name.startswith(prefix)}
     repo_names = {p.name for p in repo_dir.iterdir() if not dotfiles_ignored(p)} if repo_dir.exists() else set()
+    home_names = {
+        p.name
+        for p in home_dir.iterdir()
+        if not dotfiles_ignored(p) and (p.name.startswith(prefix) or p.name in repo_names)
+    }
     for name in sorted(home_names | repo_names):
         src, dest = home_dir / name, repo_dir / name
         if name not in repo_names:
@@ -149,8 +155,8 @@ def mac_sync_hotkeys():
     subprocess.run(["plutil", "-convert", "xml1", "-o", str(HOTKEYS_FILE), "-"], input=exported, check=True)
 
 
-# Claude reads agent config through these symlinks; a tool that replaced one with a
-# real file has edits that never reached ~/AGENTS.md or ~/.agents/skills
+# agents read their config through these symlinks; a tool that replaced one with a
+# real file has edits that never reached ~/.agents
 def agents_check_symlinks():
     for link, target in SYMLINKS.items():
         path = HOME_DIR / link

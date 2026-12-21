@@ -58,8 +58,9 @@ python3 sync.py
 
 It copies every file `install.py` installs back to its place in the repo, deletions
 included, and leaves the changes uncommitted so you can review them with `git diff`.
-Only `df-*` skills are synced; other skills in `~/.agents/skills` are workplace
-specific. It asks before adding or removing a whole skill, Claude mod or git command. It never copies
+Only `df-*` skills and skills already in the repo are synced; other skills in
+`~/.agents/skills` are workplace specific. It asks before adding or removing a whole
+skill, rule, script, Claude mod or git command. It never copies
 `git user.email`. At the end it lists added lines that look work specific: lines
 that mention your git email's company domain, plus any `--flag REGEX` you pass.
 Use `--dry-run` to preview.
@@ -78,27 +79,42 @@ Use `--dry-run` to preview.
 
 ## Agent config
 
-`agents/` is the single source of truth for coding-agent config. `install.py`
-copies `agents/AGENTS.md` to `~/AGENTS.md` and `agents/skills` to
-`~/.agents/skills`, then creates the agent symlinks:
+`~/.agents` holds the rules and config shared by every coding agent, and `agents/`
+in this repo mirrors it:
 
-- `~/.codex/AGENTS.md` -> `~/AGENTS.md`
-- `~/.claude/CLAUDE.md` -> `~/AGENTS.md`
-- `~/.claude/skills` -> `~/.agents/skills`
+- `AGENTS.md`: general workflow and preferences
+- `rules/`: rules for specific file types, listed at the end of `AGENTS.md`
+- `skills/`: skills
+- `scripts/`: scripts that agent hooks run
+- `claude/`: Claude Code's own `settings.json` and `mods/`
 
-Claude Code's own settings are copied too: `agents/claude/settings.json` to
-`~/.claude/settings.json` and `agents/claude/mods` to `~/.claude/mods`.
+Each agent looks in its own places, so `install.py` copies `agents/` to `~/.agents`
+and creates these symlinks:
 
-Each of these four agent entries has its own checkbox, selected by default.
-Uncheck an entry to leave its existing files and related symlink untouched.
+- `~/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` -> `~/.agents/AGENTS.md`
+- `~/.claude/rules` -> `~/.agents/rules`
+- `~/.claude/skills`, `~/.cursor/skills` -> `~/.agents/skills`
+- `~/.claude/settings.json` -> `~/.agents/claude/settings.json`
+- `~/.claude/mods` -> `~/.agents/claude/mods`
+
+To support another agent, add its symlinks to `SYMLINKS` in `install.py`. Config that
+only one agent understands goes in `agents/<agent>/`.
+
+Codex reads skills from `~/.agents/skills` directly. It has no rules per file type, so
+`AGENTS.md` tells agents which rule file to read. `~/.codex/config.toml` and
+`~/.codex/rules` (command approvals) are written by Codex per machine and aren't shared.
+
+Each agent entry has its own checkbox in the installer, selected by default.
+Uncheck an entry to leave its existing files and related symlinks untouched.
 The same menu is available with `--dotfiles-only`. `--editor`, dry runs, and
-noninteractive runs skip the menu and keep all four agent entries selected.
+noninteractive runs skip the menu and keep every agent entry selected.
 
-Skills and mods are installed one at a time, so ones that only exist on a machine
-(like workplace skills) are left in place.
+Rules, scripts, skills and mods are installed one at a time, so ones that only exist on
+a machine (like workplace skills) are left in place.
 
-As with the other dotfiles, edits to a skill or `~/AGENTS.md` have to be synced
-back into `agents/` with `sync.py` to keep them.
+As with the other dotfiles, edits in `~/.agents` have to be synced back into `agents/`
+with `sync.py` to keep them. This repo is public, so keep company and project details
+out of anything that gets synced.
 
 The Terminal.app color scheme (`colors.terminal`) has to be imported by hand in
 Terminal > Settings > Profiles.
@@ -110,7 +126,8 @@ Double check the contents of the files before removing them so you don't lose cu
 ```
 rm -rf ~/.vim ~/.oh-my-zsh
 rm ~/.vimrc ~/.zshrc ~/.gitconfig ~/.gitignore_global
-rm -rf ~/AGENTS.md ~/.agents/skills ~/.codex/AGENTS.md ~/.claude/CLAUDE.md ~/.claude/skills ~/.claude/mods ~/.claude/settings.json
+rm ~/AGENTS.md ~/.codex/AGENTS.md ~/.claude/CLAUDE.md ~/.claude/rules ~/.claude/skills ~/.claude/mods ~/.claude/settings.json ~/.cursor/skills
+rm -rf ~/.agents
 rm ~/.local/bin/git-prom ~/.local/bin/git-undo ~/.local/bin/git-unstage
 chsh -s /bin/bash # change back to Bash if you want
 ```

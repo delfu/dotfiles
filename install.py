@@ -38,22 +38,29 @@ DOTFILES = {
     "gitconfig": ".gitconfig",
     "gitignore_global": ".gitignore_global",
     "KeyBindings/DefaultKeyBinding.dict": "Library/KeyBindings/DefaultKeyBinding.dict",
-    # agent config: one source of truth, read through the symlinks below
-    "agents/AGENTS.md": "AGENTS.md",
+    # agent config: agents/ mirrors ~/.agents, and each agent reads it through the symlinks below
+    "agents/AGENTS.md": ".agents/AGENTS.md",
+    "agents/rules": ".agents/rules",
+    "agents/scripts": ".agents/scripts",
     "agents/skills": ".agents/skills",
-    "agents/claude/settings.json": ".claude/settings.json",
-    "agents/claude/mods": ".claude/mods",
+    "agents/claude/settings.json": ".agents/claude/settings.json",
+    "agents/claude/mods": ".agents/claude/mods",
 }
 
-# dirs installed entry by entry, so skills and mods that only exist on this machine
+# dirs installed entry by entry, so entries that only exist on this machine
 # (e.g. workplace skills in ~/.agents/skills) are left alone
-MERGED_DIRS = {"agents/skills", "agents/claude/mods"}
+MERGED_DIRS = {"agents/rules", "agents/scripts", "agents/skills", "agents/claude/mods"}
 
 # symlink in $HOME -> target in $HOME
 SYMLINKS = {
-    ".codex/AGENTS.md": "AGENTS.md",
-    ".claude/CLAUDE.md": "AGENTS.md",
+    "AGENTS.md": ".agents/AGENTS.md",
+    ".codex/AGENTS.md": ".agents/AGENTS.md",
+    ".claude/CLAUDE.md": ".agents/AGENTS.md",
+    ".claude/rules": ".agents/rules",
     ".claude/skills": ".agents/skills",
+    ".claude/settings.json": ".agents/claude/settings.json",
+    ".claude/mods": ".agents/claude/mods",
+    ".cursor/skills": ".agents/skills",
 }
 
 DRY_RUN = False
@@ -236,6 +243,13 @@ def dotfiles_link(dest, target):
     if dest.is_symlink() and dest.resolve() == target.resolve():
         print(f"up to date: {dest} -> {target}")
         return
+    # a real dir here can hold entries that only exist on this machine, so move them over first
+    if dest.is_dir() and not dest.is_symlink():
+        for entry in sorted(dest.iterdir()):
+            if not (target / entry.name).exists():
+                print(f"moving {entry} -> {target}")
+                if not DRY_RUN:
+                    shutil.move(entry, target / entry.name)
     dotfiles_clear(dest)
     print(f"linking {dest} -> {target}")
     if DRY_RUN:
