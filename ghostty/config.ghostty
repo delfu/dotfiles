@@ -1,0 +1,5 @@
+# new windows open in ~ instead of the previous window's folder
+working-directory = home
+window-inherit-working-directory = false
+tab-inherit-working-directory = false
+split-inherit-working-directory = true

@@ -35,6 +35,7 @@ DOTFILES = {
     "vim": ".vim",
     "nvim/init.lua": ".config/nvim/init.lua",
     "nvim/lazy-lock.json": ".config/nvim/lazy-lock.json",
+    "ghostty/config.ghostty": "Library/Application Support/com.mitchellh.ghostty/config.ghostty",
     "gitconfig": ".gitconfig",
     "gitignore_global": ".gitignore_global",
     "KeyBindings/DefaultKeyBinding.dict": "Library/KeyBindings/DefaultKeyBinding.dict",
