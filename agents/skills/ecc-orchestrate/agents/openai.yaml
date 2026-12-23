@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Orchestrate"
+  short_description: "Coordinate specialists for a feature, bug, refactor or review."
+  default_prompt: "Use $ecc-orchestrate for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

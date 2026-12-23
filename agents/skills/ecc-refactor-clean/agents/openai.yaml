@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Refactor cleanup"
+  short_description: "Remove proven dead code with regression checks."
+  default_prompt: "Use $ecc-refactor-clean for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

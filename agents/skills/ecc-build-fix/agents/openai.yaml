@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Build fix"
+  short_description: "Resolve local build and type errors incrementally."
+  default_prompt: "Use $ecc-build-fix for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Test-first implementation"
+  short_description: "Add a failing test, implement and verify a change."
+  default_prompt: "Use $ecc-tdd for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Test coverage"
+  short_description: "Measure local coverage and fill meaningful gaps."
+  default_prompt: "Use $ecc-test-coverage for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

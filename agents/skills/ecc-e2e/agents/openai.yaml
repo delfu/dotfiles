@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC End-to-end checks"
+  short_description: "Exercise a user journey against an isolated local fixture."
+  default_prompt: "Use $ecc-e2e for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Plan"
+  short_description: "Plan a feature or migration before coding."
+  default_prompt: "Use $ecc-plan for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true
