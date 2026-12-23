@@ -121,11 +121,19 @@ export PKG_CONFIG_PATH="/opt/homebrew/opt/zlib/lib/pkgconfig:/opt/homebrew/opt/o
 
 command -v rbenv >/dev/null && eval "$(rbenv init - zsh)"
 
+# Machine- or work-specific settings (AWS profiles, company tooling, etc.) go in
+# ~/.zshrc.local, which is not tracked in this repo.
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# Keep uv defaults ahead of Homebrew, but respect active virtual environments.
+path=("$HOME/.local/bin" $path)
+[[ -n "$VIRTUAL_ENV" ]] && path=("$VIRTUAL_ENV/bin" $path)
+
 # nvm: load it here (not only in ~/.zprofile) so non-login shells get it too,
 # then auto-switch node versions based on .nvmrc
 export NVM_DIR="$HOME/.nvm"
 if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-  source "$NVM_DIR/nvm.sh"
+  source "$NVM_DIR/nvm.sh" --no-use
   autoload -U add-zsh-hook
   load-nvmrc() {
     local node_version="$(nvm version)"
@@ -140,14 +148,10 @@ if [[ -s "$NVM_DIR/nvm.sh" ]]; then
         nvm use
       fi
     elif [ "$node_version" != "$(nvm version default)" ]; then
-      echo "Reverting to nvm default version"
-      nvm use default
+      nvm use --silent default
     fi
+    [[ -n "$NVM_BIN" ]] && path=("$NVM_BIN" $path)
   }
   add-zsh-hook chpwd load-nvmrc
   load-nvmrc
 fi
-
-# Machine- or work-specific settings (AWS profiles, company tooling, etc.) go in
-# ~/.zshrc.local, which is not tracked in this repo.
-[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

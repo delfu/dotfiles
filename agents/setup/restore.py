@@ -129,7 +129,8 @@ def hook_config(path, python, script):
     """Preserve unrelated hook groups, their order, and existing trust keys."""
     config = json.loads(path.read_text()) if path.exists() else {}
     groups = config.setdefault("hooks", {}).setdefault("PostToolUse", [])
-    command = shlex.join([str(python), "-I", "-S", "-B", str(script)])
+    args = ["-I", "-S", "-B", str(script)]
+    command = shlex.join([str(python), *args])
     hook = {
         "type": "command",
         "command": command,
@@ -141,6 +142,12 @@ def hook_config(path, python, script):
             if group.get("matcher") == "^apply_patch$" and existing.get("command") == command:
                 return None
             if "ecc-checks.py" in existing.get("command", ""):
+                # Only migrate an unmodified installer entry. Codex reviews the new command locally.
+                for previous in ("/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"):
+                    old = {**hook, "command": shlex.join([previous, *args])}
+                    if group.get("matcher") == "^apply_patch$" and existing == old:
+                        existing.update(hook)
+                        return json.dumps(config, indent=2) + "\n"
                 raise ValueError(f"Review the existing ECC hook in {path} before replacing it")
     groups.append({"matcher": "^apply_patch$", "hooks": [hook]})
     return json.dumps(config, indent=2) + "\n"
@@ -185,8 +192,9 @@ def install(home, dry_run, selected):
                 targets[codex / "agents" / agent.name] = agent
         if with_hook:
             helper = (AGENTS / "codex/hooks/ecc-checks.py").read_text()
-            if not Path("/opt/homebrew/bin/node").exists() and shutil.which("node"):
-                helper = helper.replace("'/opt/homebrew/bin/node'", repr(shutil.which("node")))
+            node = shutil.which("node")
+            if node:
+                helper = helper.replace("'/opt/homebrew/bin/node'", repr(node))
             targets[script] = folder / script.name
             targets[script].write_text(helper)
             if config:

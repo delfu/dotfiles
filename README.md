@@ -4,6 +4,8 @@ Inspired by [ryanb](https://github.com/ryanb/dotfiles) and [skwp](https://github
 
 ## Install
 
+You need Git and an existing `python3` to run the installer.
+
 ```
 git clone https://github.com/delfu/dotfiles.git
 cd dotfiles
@@ -13,6 +15,16 @@ python3 install.py
 The installer sets up oh-my-zsh, Homebrew and selected packages from `Brewfile`.
 It copies custom git commands into `~/.local/bin` and dotfiles into `$HOME`,
 then offers to create an ed25519 SSH key and make zsh your default shell.
+
+Homebrew package versions are unpinned. The full installer sets the following
+runtime defaults. Use `--dotfiles-only` to skip runtime setup.
+
+- nvm defaults to Node.js 24 with its bundled npm. The patch version can vary.
+  zsh switches Node versions automatically for projects with a `.nvmrc`.
+- Corepack defaults to pnpm 10.33.2. A project's `packageManager` field in
+  `package.json` overrides that default.
+- If you select `uv`, it installs Python 3.14 as the default and pins 3.14
+  globally for uv. Use `uv run python` to follow a project's `.python-version`.
 
 To add a package, add it to `Brewfile` and rerun `python3 install.py`.
 The installer shows a checkbox list: use Up/Down to move, Space to toggle
@@ -162,7 +174,7 @@ Each run downloads and verifies only the archives needed for your selection.
   with package scripts disabled.
 
 Review upstream changes before updating the revisions and SHA-256 checksums
-in `agents/setup/`. Run `python3 -m unittest agents.setup.test_restore` and
+in `agents/setup/`. Run `python3 -m unittest agents.setup.test_restore test_runtimes` and
 test a clean restore in a disposable home before sharing changes.
 
 ## Uninstall

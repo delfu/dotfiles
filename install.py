@@ -22,6 +22,9 @@ HOME_DIR = Path.home()
 LOCAL_BIN = HOME_DIR / ".local" / "bin"
 OH_MY_ZSH_DIR = HOME_DIR / ".oh-my-zsh"
 NVM_VERSION = "v0.40.3"
+NODE_MAJOR = "24"
+PNPM_VERSION = "10.33.2"
+PYTHON_VERSION = "3.14"
 
 # keyboard shortcuts from System Settings > Keyboard > Keyboard Shortcuts
 HOTKEYS_DOMAIN = "com.apple.symbolichotkeys"
@@ -190,12 +193,66 @@ def brew_bundle(packages, selected):
         print("brew not found, skipping Brewfile packages")
 
 
-def node_install_nvm():
-    if (HOME_DIR / ".nvm").exists():
-        print("found ~/.nvm")
+def install_runtimes(selected):
+    # Work outside the repo so project overrides don't change the machine defaults.
+    nvm = HOME_DIR / ".nvm"
+    if not (nvm / "nvm.sh").is_file():
+        if not DRY_RUN:
+            nvm.mkdir(exist_ok=True)
+        util_run(f"curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/{NVM_VERSION}/install.sh"
+                 f" | NVM_DIR={shlex.quote(str(nvm))} PROFILE=/dev/null bash")
+    setup = f"""
+export NVM_DIR="$HOME/.nvm"
+source "$NVM_DIR/nvm.sh" --no-use &&
+nvm install {NODE_MAJOR} >&2 &&
+nvm alias default {NODE_MAJOR} >&2 &&
+nvm which default
+"""
+    if DRY_RUN:
+        print(setup.strip())
     else:
-        # PROFILE=/dev/null stops the nvm installer from appending to ~/.zshrc; our zshrc loads nvm itself
-        util_run(f"curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/{NVM_VERSION}/install.sh | PROFILE=/dev/null bash")
+        node = subprocess.check_output(["/bin/bash", "-c", setup], cwd=HOME_DIR, text=True).strip()
+        brew = brew_path()
+        bins = [str(Path(node).parent), str(LOCAL_BIN)]
+        if brew:
+            bins.append(str(Path(brew).parent))
+        os.environ["PATH"] = os.pathsep.join([*bins, os.environ["PATH"]])
+    commands = [["corepack", "enable", "pnpm"], ["corepack", "install", "--global", f"pnpm@{PNPM_VERSION}"]]
+    if "uv" in selected:
+        commands.extend([
+            ["uv", "python", "install", PYTHON_VERSION, "--default"],
+            ["uv", "python", "pin", "--global", PYTHON_VERSION],
+        ])
+    for command in commands:
+        print("[run]", shlex.join(command))
+        if not DRY_RUN:
+            subprocess.run(command, cwd=HOME_DIR, check=True)
+
+
+def verify_runtimes(selected):
+    if DRY_RUN:
+        return
+    # Check a new login shell rather than inheriting the installer's modified PATH.
+    env = os.environ.copy()
+    for key in ("VIRTUAL_ENV", "NVM_BIN", "NVM_INC"):
+        env.pop(key, None)
+    env["PATH"] = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    paths = subprocess.check_output(
+        ["/bin/zsh", "-lic", 'print -r -- "$PATH"'], cwd=HOME_DIR, env=env, text=True
+    )
+    env["PATH"] = paths.splitlines()[-1]
+    expected = {"node": f"v{NODE_MAJOR}.", "npm": "", "pnpm": PNPM_VERSION}
+    if "uv" in selected:
+        expected.update({"uv": "", "python3": f"Python {PYTHON_VERSION}."})
+    for tool, version in expected.items():
+        binary = shutil.which(tool, path=env["PATH"])
+        if not binary:
+            raise SystemExit(f"Missing {tool} in the new shell. Check your PATH.")
+        actual = subprocess.check_output([binary, "--version"], cwd=HOME_DIR, env=env, text=True).strip()
+        print(f"{tool}  {actual}  {binary}")
+        matches = actual == version if tool == "pnpm" else actual.startswith(version)
+        if not matches:
+            raise SystemExit(f"Expected {tool} {version} but found {actual}. Check your PATH.")
 
 
 # install custom git commands to ~/.local/bin, which zshrc puts on PATH
@@ -377,7 +434,7 @@ def main():
         zsh_install_oh_my_zsh()
         brew_install()
         brew_bundle(packages, selected)
-        node_install_nvm()
+        install_runtimes(selected)
         mac_disable_mouse_acceleration()
         mac_restore_hotkeys()
         if "vorssaint" in selected:
@@ -393,6 +450,7 @@ def main():
     if not args.dotfiles_only:
         ssh_setup_key()
         zsh_set_default_shell()
+        verify_runtimes(selected)
     print("\nDone. Import colors.terminal manually in Terminal > Settings > Profiles if you want the color scheme.")
 
 

@@ -165,3 +165,17 @@ class RestoreTests(unittest.TestCase):
         backups = list((self.home / ".agents").glob(".previous-*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / "skills-ecc-plan/SKILL.md").read_text(), "previous plan")
+
+    def test_migrate_standard_hook_to_uv_without_replacing_custom_commands(self):
+        path = self.home / "hooks.json"
+        script = self.home / "hooks/ecc-checks.py"
+        python = self.home / ".local/bin/python3"
+        original = restore.hook_config(path, "/opt/homebrew/bin/python3", script)
+        path.write_text(original)
+        updated = restore.hook_config(path, python, script)
+        self.assertIn(str(python), updated)
+        path.write_text(updated)
+        self.assertIsNone(restore.hook_config(path, python, script))
+        path.write_text(original.replace("-I -S", "-S"))
+        with self.assertRaises(ValueError):
+            restore.hook_config(path, python, script)
