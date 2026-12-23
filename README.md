@@ -48,6 +48,8 @@ Machine- or work-specific shell settings go in `~/.zshrc.local`, which `zshrc`
 sources if it exists. `install.py` asks for `git user.email` per machine;
 press Enter to keep the existing email, including when replacing `~/.gitconfig`.
 
+For the full ECC and Visualize Studio setup, also run the [skills restore](#restore-codex-skills).
+
 ## Sync back
 
 To pull edits made in `$HOME` back into the repo on a machine that's already set up:
@@ -117,7 +119,63 @@ keep company and project details out.
 The Terminal.app color scheme (`colors.terminal`) has to be imported by hand in
 Terminal > Settings > Profiles.
 
+## Restore Codex skills
+
+From the repo root, run this on a new Mac or after pulling skill updates.
+It also works without running the full dotfiles installer.
+
+```sh
+python3 install.py --skills-only --dry-run
+python3 install.py --skills-only
+```
+
+For ECC alone, run `python3 install.py --skills-only --skip-visualize`.
+This skips the Visualize Studio download and leaves any existing copy alone.
+The ordinary installer copies checked-in skill folders but skips these downloads.
+
+- Both options use Python 3, Git and curl. They restore shared instructions
+  and React rules, 26 ECC skills under `~/.agents/skills`, nine specialist
+  profiles under `~/.codex/agents` and the macOS edit hook. Set `CODEX_HOME`
+  to change the Codex destination.
+- Visualize Studio needs Node.js 24+ and pnpm 10 (tested with 10.33.2).
+  For browser checks install Chrome or Chromium, or set `CHROME_PATH`.
+  On macOS the browser helper also checks the Playwright cache.
+  Allow about 700 MB locally plus package caches. No dependencies or gallery
+  files are committed to this repo.
+- Start a new Codex session. Check `$ecc-plan`, `$ecc-verify` and, if installed,
+  `$visualize-studio` in the skill picker. Codex can also select them by task.
+  In the CLI, open `/hooks`, review the `ecc-checks.py` PostToolUse entry and
+  trust that entry if you want automatic checks. No trust settings are imported.
+- The hook checks Codex patches to JS/TS in eligible projects. It can format
+  edited lines with Prettier, run TypeScript and flag debug statements.
+  It skips unsupported local tool versions. The helper uses macOS sandboxing
+  and needs local Node for the JavaScript tools.
+
+The restore keeps unrelated skills, agents and hook groups. Changed entries
+are backed up under `~/.agents/.previous-*`. Review those before deleting them.
+The installer never imports credentials, chat history or `config.toml`.
+Rerunning it downloads and verifies the pinned archives again.
+
+### Updating the pinned versions
+
+- [Everything Claude Code](https://github.com/WorldFlowAI/everything-claude-code/tree/432485ba6b92c14fb357276a98957f348bcff9ee)
+  supplies eleven Markdown guides. `agents/setup/ecc.py` adapts them for local
+  use. The other fifteen shortcuts and nine roles are maintained here.
+  No upstream scripts, global rules or external integrations are activated.
+- [Visualize](https://github.com/Aaryan1524/Visualize/tree/f64426ae1174c13d8d6399a131d97b6b77b20c8d)
+  is installed as `visualize-studio`. The patch keeps session-log access off
+  by default and removes unsafe browser flags. pnpm uses the frozen lockfile
+  with package scripts disabled.
+
+Review upstream changes before updating the revisions and SHA-256 checksums
+in `agents/setup/`. Run `python3 -m unittest agents.setup.test_restore` and
+test a clean restore in a disposable home before sharing changes.
+
 ## Uninstall
+
+If you restored skills, first disable the ECC entry in `/hooks`. Remove only
+that entry from `~/.codex/hooks.json`, its `hooks/ecc-checks.py` helper and
+the `agents/ecc-*.toml` profiles. Check `~/.agents/.previous-*` for backups.
 
 Double check the contents of the files before removing them so you don't lose custom settings.
 
