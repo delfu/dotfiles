@@ -29,14 +29,15 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("corepack install --global pnpm@10.33.2", commands)
         self.assertNotIn("uv python", commands)
 
-    def test_package_menu_excludes_gh_and_graphite(self):
+    def test_package_menu_defaults_to_gh_without_graphite(self):
         with patch.object(install.sys.stdin, "isatty", return_value=True), patch.object(
             install.sys.stdout, "isatty", return_value=True
         ), patch.object(install.curses, "wrapper") as menu:
             install.install_choices(skip_skills=True)
         options = menu.call_args.args[2]
         self.assertIn("uv", options)
-        self.assertFalse({"gh", "graphite", "withgraphite/tap/graphite"}.intersection(options))
+        self.assertIn("gh", menu.call_args.args[3])
+        self.assertFalse({"graphite", "withgraphite/tap/graphite"}.intersection(options))
 
     def test_wrong_runtime_fails_verification(self):
         versions = ["/bin", "v24.12.0", "11.7.0", "10.33.2", "uv 0.13.8", "Python 3.15.2"]

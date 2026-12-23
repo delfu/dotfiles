@@ -11,6 +11,8 @@ brew "universal-ctags"
 brew "ack"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
+# GitHub CLI powers the git pr shortcut
+brew "gh"
 # Git extension for versioning large files
 brew "git-lfs"
 # Framework for managing multi-language pre-commit hooks

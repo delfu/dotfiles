@@ -16,6 +16,9 @@ The installer sets up oh-my-zsh, Homebrew and selected packages from `Brewfile`.
 It copies custom git commands into `~/.local/bin` and dotfiles into `$HOME`,
 then offers to create an ed25519 SSH key and make zsh your default shell.
 
+GitHub CLI (`gh`) is selected by default. On a new machine, sign in with
+`gh auth login` once. Run `git pr` to open the pull request form in your browser.
+
 Homebrew package versions are unpinned. The full installer sets the following
 runtime defaults. Use `--dotfiles-only` to skip runtime setup.
 
