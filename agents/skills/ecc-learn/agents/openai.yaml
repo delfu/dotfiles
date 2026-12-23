@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Learn"
+  short_description: "Draft a reusable lesson from this conversation."
+  default_prompt: "Use $ecc-learn for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

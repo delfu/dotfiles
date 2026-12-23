@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Package manager"
+  short_description: "Identify the correct local package manager and version."
+  default_prompt: "Use $ecc-setup-pm for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Update docs"
+  short_description: "Synchronize project guidance with verified behavior."
+  default_prompt: "Use $ecc-update-docs for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

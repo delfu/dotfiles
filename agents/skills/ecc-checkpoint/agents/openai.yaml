@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Checkpoint"
+  short_description: "Record or compare an in-chat development checkpoint."
+  default_prompt: "Use $ecc-checkpoint for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

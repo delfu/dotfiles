@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Evaluate"
+  short_description: "Define and grade local behavior checks."
+  default_prompt: "Use $ecc-eval for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true

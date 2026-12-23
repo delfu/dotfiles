@@ -1,0 +1,6 @@
+interface:
+  display_name: "ECC Verify"
+  short_description: "Run local build, type, lint and test checks on demand."
+  default_prompt: "Use $ecc-verify for this task within the current project scope."
+policy:
+  allow_implicit_invocation: true
