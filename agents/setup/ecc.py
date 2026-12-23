@@ -246,12 +246,14 @@ Use fixed event names, a generated correlation ID and a status code. Allowlist f
     return s
 
 
-def build(source, destination):
+def build(source, destination, selected):
     for key, (label, description) in GUIDES.items():
+        name = "ecc-" + key
+        if name not in selected:
+            continue
         raw = (source / "skills" / key / "SKILL.md").read_text()
         body = raw.split("\n---\n", 1)[1].lstrip() if raw.startswith("---\n") else raw
         title, rest = adjust(key, body).strip().split("\n", 1)
-        name = "ecc-" + key
         folder = destination / name
         (folder / "agents").mkdir(parents=True)
         (folder / "SKILL.md").write_text(f"""---

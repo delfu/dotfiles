@@ -15,6 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from agents.setup import restore
+
 REPO_DIR = Path(__file__).resolve().parent
 HOME_DIR = Path.home()
 LOCAL_BIN = HOME_DIR / ".local" / "bin"
@@ -102,18 +104,23 @@ def brew_install():
     util_run('/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"')
 
 
-def package_checklist(screen, packages, selected):
+def checklist(screen, title, options, selected):
     screen.keypad(True)
+    names = list(options)
     cursor = 0
     while True:
         screen.erase()
         height, width = screen.getmaxyx()
         rows = max(1, height - 3)
         start = max(0, cursor - rows + 1)
-        lines = [("Choose packages and agent files: Up/Down move, Space toggles, Enter confirms, q quits", curses.A_BOLD)]
-        for i in range(start, min(len(packages), start + rows)):
-            name = packages[i][1]
-            lines.append((f"[{'x' if name in selected else ' '}] {name}",
+        action = "clear" if selected else "select"
+        lines = [
+            (f"{title}  ({len(selected)}/{len(names)} selected)", curses.A_BOLD),
+            (f"Up/Down move   Space toggle   a {action} all   Enter confirm   q/Esc quit", curses.A_NORMAL),
+        ]
+        for i in range(start, min(len(names), start + rows)):
+            name = names[i]
+            lines.append((f"[{'x' if name in selected else ' '}] {options[name]}",
                           curses.A_REVERSE if i == cursor else curses.A_NORMAL))
         for row, (label, style) in enumerate(lines[:max(0, height - 1)]):
             if width > 1:
@@ -123,29 +130,45 @@ def package_checklist(screen, packages, selected):
         if key == curses.KEY_UP:
             cursor = max(0, cursor - 1)
         elif key == curses.KEY_DOWN:
-            cursor = min(len(packages) - 1, cursor + 1)
-        elif key == ord(" ") and packages:
-            selected.symmetric_difference_update({packages[cursor][1]})
+            cursor = min(len(names) - 1, cursor + 1)
+        elif key == ord(" ") and names:
+            selected.symmetric_difference_update({names[cursor]})
+        elif key == ord("a"):
+            if selected:
+                selected.clear()
+            else:
+                selected.update(names)
         elif key in (10, 13, curses.KEY_ENTER):
             return
         elif key in (ord("q"), 27):
             raise SystemExit(0)
 
 
-def install_choices(editor=None):
+def install_choices(editor=None, skip_skills=False, dotfiles_only=False):
     packages = []
     for line in (REPO_DIR / "Brewfile").read_text().splitlines():
         words = shlex.split(line, comments=True)
         if words and words[0] in {"brew", "cask"}:
             packages.append((words[0], words[1].rstrip(",")))
     packages.extend(("config", src) for src in DOTFILES if src.startswith("agents/"))
+    if skip_skills:
+        packages.remove(("config", "agents/skills"))
     selected = {name for _, name in packages if name != "vim"}
+    interactive = sys.stdin.isatty() and sys.stdout.isatty() and not DRY_RUN
     if editor:
         selected.difference_update({"vim", "neovim"})
         selected.add("neovim" if editor == "neovim" else "vim")
-    elif sys.stdin.isatty() and sys.stdout.isatty() and not DRY_RUN:
-        curses.wrapper(package_checklist, packages, selected)
-    return packages, selected
+    elif interactive:
+        curses.wrapper(checklist, "Packages and agent files", {name: name for _, name in packages}, selected)
+    skills = set()
+    if "agents/skills" in selected:
+        options = restore.choices(dotfiles_only)
+        skills = set(options) - {restore.VISUALIZE}
+        if interactive:
+            curses.wrapper(checklist, "Choose skills", options, skills)
+        if skills <= {restore.SUPPORT}:
+            selected.remove("agents/skills")
+    return packages, selected, skills
 
 
 def brew_bundle(packages, selected):
@@ -357,19 +380,10 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="print what would happen without changing anything")
     parser.add_argument("--dotfiles-only", action="store_true", help="only copy dotfiles and git commands, skip installs")
     parser.add_argument("--editor", choices=("vim", "neovim"), help="choose an editor without the package menu")
-    parser.add_argument("--skills-only", action="store_true", help="restore ECC and Visualize Studio for Codex")
-    parser.add_argument("--skip-visualize", action="store_true", help="restore only ECC with --skills-only")
+    parser.add_argument("--skip-skills", action="store_true", help="skip skills, ECC agents and the edit hook")
     args = parser.parse_args()
     DRY_RUN = args.dry_run or os.environ.get("DEBUG") == "1"
-    if args.skip_visualize and not args.skills_only:
-        parser.error("--skip-visualize requires --skills-only")
-    if args.skills_only:
-        if args.dotfiles_only or args.editor:
-            parser.error("--skills-only cannot be combined with --dotfiles-only or --editor")
-        from agents.setup import restore
-        restore.install(HOME_DIR, DRY_RUN, visualize=not args.skip_visualize)
-        return
-    packages, selected = install_choices(args.editor)
+    packages, selected, skills = install_choices(args.editor, args.skip_skills, args.dotfiles_only)
 
     if not args.dotfiles_only:
         zsh_install_oh_my_zsh()
@@ -382,7 +396,10 @@ def main():
             vorssaint_restore()
     git_install_commands()
     existing_email = git_email()
-    dotfiles_copy_all(selected)
+    if skills:
+        restore.install(HOME_DIR, DRY_RUN, skills)
+    # Only the checklist installs skills. Link them alongside the other agent files.
+    dotfiles_copy_all(selected - {"agents/skills"})
     agents_link_config(selected)
     git_configure_email(existing_email)
     if not args.dotfiles_only:

@@ -29,10 +29,12 @@ Other Homebrew installation failures still stop setup.
 Options:
 
 - `--dotfiles-only` just copy dotfiles and git commands, skip installs and account setup
+- `--skip-skills` omit `agents/skills` from the menu and leave skills, skill
+  symlinks, ECC profiles and the edit hook untouched
 - `--dry-run` print what would happen without changing anything
-- `--editor vim` or `--editor neovim` skip the package menu and select that editor;
-  other packages remain selected. Dry runs and noninteractive runs also skip the
-  menu and default to Neovim.
+- `--editor vim` or `--editor neovim` skip only the package menu and select that editor.
+  Other packages remain selected. Dry runs and noninteractive runs skip both
+  menus and use the defaults unless overridden by a flag.
 
 Only selected editors' configurations are copied. Neovim's `init.lua` and
 `lazy-lock.json` live in `nvim/` and install into `~/.config/nvim/`; `sync.py`
@@ -48,7 +50,7 @@ Machine- or work-specific shell settings go in `~/.zshrc.local`, which `zshrc`
 sources if it exists. `install.py` asks for `git user.email` per machine;
 press Enter to keep the existing email, including when replacing `~/.gitconfig`.
 
-For the full ECC and Visualize Studio setup, also run the [skills restore](#restore-codex-skills).
+Leave `agents/skills` checked to open the [skills checklist](#restore-codex-skills).
 
 ## Sync back
 
@@ -107,7 +109,7 @@ Codex reads skills from `~/.agents/skills` directly. It has no rules per file ty
 Each agent entry has its own checkbox in the installer, selected by default.
 Uncheck an entry to leave its existing files and related symlinks untouched.
 The same menu is available with `--dotfiles-only`. `--editor`, dry runs, and
-noninteractive runs skip the menu and keep every agent entry selected.
+noninteractive runs keep the default agent entries unless overridden by a flag.
 
 Rules, scripts, skills and mods are installed one at a time, so ones that only exist on
 a machine (like workplace skills) are left in place.
@@ -121,30 +123,22 @@ Terminal > Settings > Profiles.
 
 ## Restore Codex skills
 
-From the repo root, run this on a new Mac or after pulling skill updates.
-It also works without running the full dotfiles installer.
+`python3 install.py` includes a second checklist for skills by default. Use
+Space to toggle one entry, `a` to clear or select all and Enter to continue.
+Unchecked entries stay untouched. With `--dotfiles-only`, the checklist offers
+only checked-in skills and skips downloads, ECC profiles and the edit hook.
 
-```sh
-python3 install.py --skills-only --dry-run
-python3 install.py --skills-only
-```
-
-For ECC alone, run `python3 install.py --skills-only --skip-visualize`.
-This skips the Visualize Studio download and leaves any existing copy alone.
-The ordinary installer copies checked-in skill folders but skips these downloads.
-
-- Both options use Python 3, Git and curl. They restore shared instructions
-  and React rules, 26 ECC skills under `~/.agents/skills`, nine specialist
-  profiles under `~/.codex/agents` and the macOS edit hook. Set `CODEX_HOME`
-  to change the Codex destination.
-- Visualize Studio needs Node.js 24+ and pnpm 10 (tested with 10.33.2).
+- All 26 ECC skills and `unslop-pr` start checked and install under
+  `~/.agents/skills`. Downloads use curl.
+- ECC setup starts checked and includes nine profiles under `~/.codex/agents`
+  and the macOS edit hook. Set `CODEX_HOME` to change the Codex destination.
+- Visualize Studio starts unchecked. It needs Git, Node.js 24+ and pnpm 10.
   For browser checks install Chrome or Chromium, or set `CHROME_PATH`.
   On macOS the browser helper also checks the Playwright cache.
   Allow about 700 MB locally plus package caches. No dependencies or gallery
   files are committed to this repo.
-- Start a new Codex session. Check `$ecc-plan`, `$ecc-verify` and, if installed,
-  `$visualize-studio` in the skill picker. Codex can also select them by task.
-  In the CLI, open `/hooks`, review the `ecc-checks.py` PostToolUse entry and
+- Start a new Codex session and check the skill picker for your selections.
+  If you chose ECC setup on macOS, open `/hooks`, review `ecc-checks.py` and
   trust that entry if you want automatic checks. No trust settings are imported.
 - The hook checks Codex patches to JS/TS in eligible projects. It can format
   edited lines with Prettier, run TypeScript and flag debug statements.
@@ -154,7 +148,7 @@ The ordinary installer copies checked-in skill folders but skips these downloads
 The restore keeps unrelated skills, agents and hook groups. Changed entries
 are backed up under `~/.agents/.previous-*`. Review those before deleting them.
 The installer never imports credentials, chat history or `config.toml`.
-Rerunning it downloads and verifies the pinned archives again.
+Each run downloads and verifies only the archives needed for your selection.
 
 ### Updating the pinned versions
 
@@ -173,7 +167,7 @@ test a clean restore in a disposable home before sharing changes.
 
 ## Uninstall
 
-If you restored skills, first disable the ECC entry in `/hooks`. Remove only
+If you installed the ECC hook, first disable its entry in `/hooks`. Remove only
 that entry from `~/.codex/hooks.json`, its `hooks/ecc-checks.py` helper and
 the `agents/ecc-*.toml` profiles. Check `~/.agents/.previous-*` for backups.
 
