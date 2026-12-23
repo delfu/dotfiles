@@ -43,8 +43,15 @@ class ChecklistTests(unittest.TestCase):
             self.assertNotIn("agents/skills", selected)
             self.assertFalse(skills)
 
+    def test_one_ecc_toggle_controls_the_whole_bundle(self):
+        for local_only in (False, True):
+            with self.subTest(dotfiles_only=local_only):
+                _, _, skills = self.choose(10, ord(" "), 10, dotfiles_only=local_only)
+                self.assertEqual(skills, {"unslop-pr"})
+                self.assertEqual(len(restore.choices(local_only)), 2 if local_only else 3)
+
     def test_choose_visualize_alone(self):
-        _, _, skills = self.choose(ord("a"), ord(" "), 10, editor="vim")
+        _, _, skills = self.choose(ord("a"), curses.KEY_DOWN, ord(" "), 10, editor="vim")
         self.assertEqual(skills, {"visualize-studio"})
 
     def test_cancel_second_menu(self):

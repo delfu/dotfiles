@@ -166,7 +166,8 @@ def install_choices(editor=None, skip_skills=False, dotfiles_only=False):
         skills = set(options) - {restore.VISUALIZE}
         if interactive:
             curses.wrapper(checklist, "Choose skills", options, skills)
-        if skills <= {restore.SUPPORT}:
+        skills = restore.expand_choices(skills, dotfiles_only)
+        if not skills:
             selected.remove("agents/skills")
     return packages, selected, skills
 

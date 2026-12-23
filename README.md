@@ -128,10 +128,11 @@ Space to toggle one entry, `a` to clear or select all and Enter to continue.
 Unchecked entries stay untouched. With `--dotfiles-only`, the checklist offers
 only checked-in skills and skips downloads, ECC profiles and the edit hook.
 
-- All 26 ECC skills and `unslop-pr` start checked and install under
+- One checked ECC entry includes 26 skills, nine profiles under `~/.codex/agents`
+  and the macOS edit hook. With `--dotfiles-only` it includes just the 15 local
+  skills. Set `CODEX_HOME` to change the Codex destination.
+- `unslop-pr` has its own checkbox and starts checked. Skills install under
   `~/.agents/skills`. Downloads use curl.
-- ECC setup starts checked and includes nine profiles under `~/.codex/agents`
-  and the macOS edit hook. Set `CODEX_HOME` to change the Codex destination.
 - Visualize Studio starts unchecked. It needs Git, Node.js 24+ and pnpm 10.
   For browser checks install Chrome or Chromium, or set `CHROME_PATH`.
   On macOS the browser helper also checks the Playwright cache.

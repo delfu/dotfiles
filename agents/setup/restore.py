@@ -15,10 +15,13 @@ from pathlib import Path
 from . import ecc
 
 AGENTS = Path(__file__).resolve().parents[1]
+ECC = "ecc"
 SUPPORT = "ecc-support"
 VISUALIZE = "visualize-studio"
 GUIDES = {"ecc-" + key for key in ecc.GUIDES}
 SHORTCUTS = {path.parent.name for path in (AGENTS / "skills").glob("*/SKILL.md")}
+ECC_SHORTCUTS = {name for name in SHORTCUTS if name.startswith("ecc-")}
+ECC_SKILLS = ECC_SHORTCUTS | GUIDES
 VISUALIZE_REV = "f64426ae1174c13d8d6399a131d97b6b77b20c8d"
 ECC_SHA256 = "6ff5bf14f948fe02784b3926ca54ca1ec14ee8c580697bb5bd1a1c8735ec215e"
 VISUALIZE_SHA256 = "7a88bb6397943129b08afa604062010b7e040806f33a2182614ca070b43026b4"
@@ -67,13 +70,21 @@ def fetch(folder, repo, revision, checksum, dest):
 
 
 def choices(dotfiles_only):
+    independent = {name: name for name in sorted(SHORTCUTS - ECC_SHORTCUTS)}
     if dotfiles_only:
-        return {name: name for name in sorted(SHORTCUTS)}
+        return {ECC: f"ECC ({len(ECC_SHORTCUTS)} local skills)", **independent}
     return {
+        ECC: f"ECC ({len(ECC_SKILLS)} skills, 9 agents, macOS edit hook)",
         VISUALIZE: "Visualize Studio (~700 MB, Node.js 24+, pnpm 10)",
-        SUPPORT: "ECC setup (9 Codex agents, macOS edit hook)",
-        **{name: name + (" (download)" if name in GUIDES else "") for name in sorted(GUIDES | SHORTCUTS)},
+        **independent,
     }
+
+
+def expand_choices(selected, dotfiles_only):
+    if ECC not in selected:
+        return selected
+    bundle = ECC_SHORTCUTS if dotfiles_only else ECC_SKILLS | {SUPPORT}
+    return (selected - {ECC}) | bundle
 
 
 def build_skills(folder, selected):
@@ -140,7 +151,10 @@ def install(home, dry_run, selected):
         return
     shared = home / ".agents"
     codex = Path(os.environ.get("CODEX_HOME") or home / ".codex").expanduser().absolute()
-    names = sorted(selected - {SUPPORT})
+    names = sorted(selected - {SUPPORT} - ECC_SKILLS)
+    ecc_count = len(selected & ECC_SKILLS)
+    if ecc_count:
+        names.insert(0, f"ECC ({ecc_count} skills)" if ecc_count > 1 else "ECC (1 skill)")
     if names:
         print(f"Install in {shared / 'skills'}\n  {', '.join(names)}")
     with_hook = SUPPORT in selected and sys.platform == "darwin"
