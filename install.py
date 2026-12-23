@@ -357,8 +357,18 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="print what would happen without changing anything")
     parser.add_argument("--dotfiles-only", action="store_true", help="only copy dotfiles and git commands, skip installs")
     parser.add_argument("--editor", choices=("vim", "neovim"), help="choose an editor without the package menu")
+    parser.add_argument("--skills-only", action="store_true", help="restore ECC and Visualize Studio for Codex")
+    parser.add_argument("--skip-visualize", action="store_true", help="restore only ECC with --skills-only")
     args = parser.parse_args()
     DRY_RUN = args.dry_run or os.environ.get("DEBUG") == "1"
+    if args.skip_visualize and not args.skills_only:
+        parser.error("--skip-visualize requires --skills-only")
+    if args.skills_only:
+        if args.dotfiles_only or args.editor:
+            parser.error("--skills-only cannot be combined with --dotfiles-only or --editor")
+        from agents.setup import restore
+        restore.install(HOME_DIR, DRY_RUN, visualize=not args.skip_visualize)
+        return
     packages, selected = install_choices(args.editor)
 
     if not args.dotfiles_only:
