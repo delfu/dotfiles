@@ -323,19 +323,6 @@ def ssh_setup_key():
     util_run(f"ssh-add --apple-use-keychain {key}", check=False)
 
 
-def gh_login():
-    # on a fresh machine Homebrew's bin dir isn't on this process's PATH yet
-    brew = brew_path()
-    gh = shutil.which("gh") or (brew and shutil.which("gh", path=os.path.dirname(brew)))
-    if not gh:
-        print("gh not found, skipping GitHub login")
-        return
-    if subprocess.run([gh, "auth", "status"], capture_output=True).returncode == 0:
-        print("already logged in to GitHub")
-    elif util_confirm("log in to GitHub with gh? (it can also upload your SSH key)"):
-        util_run(f"{gh} auth login", check=False)
-
-
 def zsh_set_default_shell():
     zsh = shutil.which("zsh") or "/bin/zsh"
     if os.environ.get("SHELL", "").endswith("/zsh"):
@@ -405,7 +392,6 @@ def main():
     git_configure_email(existing_email)
     if not args.dotfiles_only:
         ssh_setup_key()
-        gh_login()
         zsh_set_default_shell()
     print("\nDone. Import colors.terminal manually in Terminal > Settings > Profiles if you want the color scheme.")
 

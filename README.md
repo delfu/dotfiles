@@ -10,10 +10,9 @@ cd dotfiles
 python3 install.py
 ```
 
-This installs oh-my-zsh, Homebrew, the packages in `Brewfile` and nvm, copies
-the custom git commands into `~/.local/bin`, and copies the dotfiles into
-`$HOME`. It then offers to set up an ed25519 SSH key, log in to GitHub with
-`gh` (which can upload the key), and make zsh your default shell.
+The installer sets up oh-my-zsh, Homebrew and selected packages from `Brewfile`.
+It copies custom git commands into `~/.local/bin` and dotfiles into `$HOME`,
+then offers to create an ed25519 SSH key and make zsh your default shell.
 
 To add a package, add it to `Brewfile` and rerun `python3 install.py`.
 The installer shows a checkbox list: use Up/Down to move, Space to toggle
