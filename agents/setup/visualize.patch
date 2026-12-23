@@ -1,0 +1,128 @@
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -1,3 +1,3 @@
+ ---
+-name: visualize
++name: visualize-studio
+ description: Use Visualize when someone wants to see how something works, explore a what-if, compare changing inputs, or follow a process visually. Create an interactive offline model or a guided visual lesson for mechanisms, spatial relationships, algorithms, data flow and math. Use it for a requested visual map of a local JavaScript or TypeScript pull request or diff. Respect requests for plain text, Mermaid, raw SVG or another specific format. Skip simple fact lookups, image generation and UI styling.
+@@ -10,3 +10,7 @@
+
+-For Claude Code, Codex and Antigravity. Use Node.js 24+ and Chrome or Chromium. Install dependencies once with `pnpm install` or `npm install`.
++For Claude Code, Codex and Antigravity. Use Node.js 24+ and Chrome or Chromium. Dependencies are already installed from the frozen lockfile with lifecycle scripts disabled.
++
++## Local installation
++
++Invoke as `$visualize-studio`. Use the installed tools only on trusted lesson code and local HTML. Prefer `--mode interactive` or `--mode studio` for self-contained exports and run `scripts/export-check.mjs` before delivery. Use a fresh output folder per task. On this Mac, if Chrome is missing, set `CHROME_PATH` to the installed Playwright chrome-headless-shell executable. Keep browser and host sandboxing enabled. Use included narration or captions unless the user requests new voice synthesis, which can download model files. Keep exports private. Publishing requires separate approval.
+
+@@ -33,4 +37,4 @@
+
+-### 0. Usage Accounting (Always On)
+-Follow [references/usage.md](references/usage.md). Scaffolding starts the active development timer; pause unrelated work or external waits. After QA, run `node <skill>/scripts/studio-usage.mjs finish <folder> --artifact dist/<slug>.html` and report model, total tokens, active duration, estimated cost (with pricing basis or explicit gaps), and reviewer threads (`--worker <id>`).
++### 0. Usage accounting (local timer only by default)
++Follow [references/usage.md](references/usage.md). Scaffolding starts the active development timer; pause unrelated work or external waits. After QA, run `node <skill>/scripts/studio-usage.mjs finish <folder> --artifact dist/<slug>.html` and report model, total tokens, active duration, estimated cost (with pricing basis or explicit gaps), and reviewer count. This installation disables reading Codex session logs by default. Leave token counts and cost unavailable and omit `--worker` unless the user explicitly opts into log access.
+
+--- a/agents/openai.yaml
++++ b/agents/openai.yaml
+@@ -3,3 +3,3 @@
+   short_description: "Explore a model or follow a guided visual lesson"
+-  default_prompt: "Use $visualize to show me how this works and let me change one input to see the result."
++  default_prompt: "Use $visualize-studio to show me how this works and let me change one input to see the result."
+ policy:
+--- a/references/usage.md
++++ b/references/usage.md
+@@ -1,2 +1,4 @@
+ # Per-lesson usage
++
++For this local installation, leave session log access off unless the user explicitly requests it. Omit worker IDs and mark usage counters unavailable when log access is off.
+
+--- a/scripts/check-studio.mjs
++++ b/scripts/check-studio.mjs
+@@ -77,6 +77,4 @@
+   const baseArgs = [
+-    "--allow-file-access-from-files",
+     "--font-render-hinting=none",
+     "--enable-webgl",
+-    "--ignore-gpu-blocklist",
+   ];
+@@ -85,5 +83,5 @@
+     "--use-angle=swiftshader",
+-    "--enable-unsafe-swiftshader",
+   ];
+   const tryGpu = shouldUseHardwareGpu();
++  const gpuArgs = process.platform === "darwin" ? [...baseArgs, "--use-gl=angle", "--use-angle=metal"] : baseArgs;
+   try {
+@@ -92,3 +90,3 @@
+       headless: true,
+-      args: tryGpu ? baseArgs : [...baseArgs, ...swArgs],
++      args: tryGpu ? gpuArgs : [...baseArgs, ...swArgs],
+     }));
+--- a/scripts/lib/browser.mjs
++++ b/scripts/lib/browser.mjs
+@@ -1,3 +1,4 @@
+ // Shared headless-Chrome helpers for shoot.mjs and verify.mjs.
+-import { existsSync } from "node:fs";
++import { homedir } from "node:os";
++import { existsSync, globSync } from "node:fs";
+ import { resolve } from "node:path";
+@@ -15,2 +16,3 @@
+   "C:/Program Files/Google/Chrome/Application/chrome.exe",
++
+ ];
+@@ -19,2 +21,9 @@
+   const found = CANDIDATES.find((p) => p && existsSync(p));
++  if (!found && process.platform === "darwin") {
++    const cwd = resolve(homedir(), "Library/Caches/ms-playwright");
++    const pattern = `chromium_headless_shell-*/chrome-headless-shell-mac-${process.arch}/chrome-headless-shell`;
++    const cached = existsSync(cwd) ? globSync(pattern, { cwd }) : [];
++    cached.sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
++    if (cached.length) return resolve(cwd, cached[0]);
++  }
+   if (!found) {
+@@ -34,12 +43,12 @@
+ export async function launch({ webgl = false } = {}) {
+-  const args = ["--allow-file-access-from-files", "--font-render-hinting=none"];
++  const args = ["--font-render-hinting=none"];
+   // Forcing ANGLE on SVG-only tests slows animation frames on shared runners.
+   // Studio callers opt into software WebGL where hardware is unavailable.
+-  if (webgl && (process.platform !== "darwin" || process.env.CI)) {
++  if (webgl && process.platform === "darwin" && !process.env.CI) {
++    args.push("--use-gl=angle", "--use-angle=metal");
++  } else if (webgl) {
+     args.push(
+       "--enable-webgl",
+-      "--ignore-gpu-blocklist",
+       "--use-gl=angle",
+       "--use-angle=swiftshader",
+-      "--enable-unsafe-swiftshader",
+     );
+--- a/scripts/lib/browser.test.mjs
++++ b/scripts/lib/browser.test.mjs
+@@ -12,6 +12,6 @@
+     const {args: svg} = await launch();
+-    assert.deepEqual(svg, ["--allow-file-access-from-files", "--font-render-hinting=none"]);
++    assert.deepEqual(svg, ["--font-render-hinting=none"]);
+     const {args: webgl} = await launch({webgl:true});
+     assert.ok(webgl.includes("--use-angle=swiftshader"));
+-    assert.ok(webgl.includes("--enable-unsafe-swiftshader"));
++    assert.ok(!webgl.includes("--enable-unsafe-swiftshader"));
+   } finally {
+--- a/scripts/studio-usage.mjs
++++ b/scripts/studio-usage.mjs
+@@ -16,2 +16,3 @@
+ function sessionFile(id=process.env.CODEX_THREAD_ID) {
++  if (process.env.VISUALIZE_READ_CODEX_LOGS !== "1") return null;
+   if (!/^[a-f0-9-]{36}$/i.test(id ?? "")) return null;
+--- a/scripts/studio-usage.test.mjs
++++ b/scripts/studio-usage.test.mjs
+@@ -31,5 +31,5 @@
+   mkdirSync(home, { recursive: true });
+-  const run = command => execFileSync(process.execPath,
++  const run = (command, consent = "1") => execFileSync(process.execPath,
+     [join(import.meta.dirname, "studio-usage.mjs"), command, dir],
+-    { env: { ...process.env, CODEX_THREAD_ID: id, CODEX_HOME: dir }, encoding: "utf8" });
++    { env: { ...process.env, CODEX_THREAD_ID: id, CODEX_HOME: dir, VISUALIZE_READ_CODEX_LOGS: consent }, encoding: "utf8" });
+   run("start");
+@@ -44,2 +44,3 @@
+   ].join("\n"));
++  assert.equal(JSON.parse(run("status", "0")).totalTokens, null);
+   const preview = JSON.parse(run("status"));
